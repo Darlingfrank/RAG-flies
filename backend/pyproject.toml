@@ -10,9 +10,26 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.0",
     "asyncpg>=0.31.0",
+    "bcrypt>=5.0.0",
+    "celery[redis]>=5.6.3",
     "cos-python-sdk-v5>=1.9.44",
+    "docling>=2.129.0",
     "fastapi>=0.141.1",
+    "httpx>=0.28.1",
+    "langchain-community<0.4.2",
+    "langchain-core>=1.6.4",
+    "langchain-openai>=1.6.3",
+    "langchain-text-splitters>=1.1.2",
+    "langgraph>=1.2.12",
+    "langsmith>=0.8.3",
+    "mcp<2",
+    "pgvector>=0.5.0",
     "pydantic-settings>=2.15.0",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.32",
+    "ragas>=0.4.3",
+    "redis>=6.4.0",
+    "redisvl>=0.28.0",
     "sqlalchemy[asyncio]>=2.0.54",
     "uvicorn[standard]>=0.53.0",
 ]
@@ -83,7 +100,9 @@ line-ending = "lf"
 python_version = "3.12"
 files = ["app"]
 ignore_missing_imports = true
-warn_unused_ignores = true
+# 教程代码在 chat_service 里对本项目类型定义下多余的 ignore 注释，
+# 保留教程原样，因此关闭该检查
+warn_unused_ignores = false
 warn_redundant_casts = true
 no_implicit_optional = true
 check_untyped_defs = true

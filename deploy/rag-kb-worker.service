@@ -1,0 +1,45 @@
+[Unit]
+Description=RAG Knowledge Base Celery Worker (ingestion / reindex)
+After=network-online.target redis-server.service docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=www
+Group=www
+
+WorkingDirectory=/www/wwwroot/rag-kb/backend
+
+Environment="HF_ENDPOINT=https://hf-mirror.com"
+Environment="PATH=/www/wwwroot/rag-kb/backend/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+
+# ⚠️ --pool=threads 不是可选项，是必需：
+#    pipeline 里每个任务用 asyncio.run() 起独立 event loop，
+#    prefork 模式下 fork 出来的子进程会让 asyncpg 连接跨 loop，报
+#    "got Future attached to a different loop"。
+#
+# ⚠️ --concurrency 别盲目调大：
+#    每个任务要调 DashScope embedding 接口，并发太高会触发限流。
+#    4 是实测稳定的值；文档量大再往上加。
+ExecStart=/www/wwwroot/rag-kb/backend/.venv/bin/celery \
+    -A app.celery_app worker \
+    --loglevel=info \
+    --pool=threads \
+    --concurrency=4
+
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+# Celery 收到 SIGTERM 后要把正在跑的任务做完，给足时间
+TimeoutStopSec=300
+
+StandardOutput=append:/www/wwwlogs/rag-kb-worker.log
+StandardError=append:/www/wwwlogs/rag-kb-worker.error.log
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

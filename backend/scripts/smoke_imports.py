@@ -45,7 +45,7 @@ def main() -> int:
         try:
             importlib.import_module(name)
             print(f"  OK    {name}")
-        except Exception as exc:  # noqa: BLE001 - 冒烟测试就是要抓全部异常
+        except Exception as exc:
             print(f"  FAIL  {name}")
             print(f"        {type(exc).__name__}: {exc}")
             failed.append((name, traceback.format_exc()))

@@ -6,8 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from app.db.base import Base
+from app import models  # noqa: F401 让 autogenerate 扫到所有 ORM 模型
 from app.core.config import settings
+from app.db.base import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -32,6 +33,21 @@ target_metadata = Base.metadata
 # ... etc.
 
 
+
+# pgvector 的 HNSW / IVFFlat 索引无法在 SQLAlchemy 模型里声明，
+# autogenerate 因此看不到它们，每次都会生成 drop_index 把它们删掉。
+# 这里显式忽略这些索引，让它们只由迁移脚本管理。
+_IGNORED_INDEX_PREFIXES = ("ix_document_chunks_embedding_hnsw",)
+
+
+def include_object(obj, name, type_, reflected, compare_to):
+    """return False 表示让 autogenerate 忽略该对象。"""
+    is_ignored_index = (
+        type_ == "index" and bool(name) and name.startswith(_IGNORED_INDEX_PREFIXES)
+    )
+    return not is_ignored_index
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -50,6 +66,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -57,7 +74,11 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        include_object=include_object,
+    )
 
     with context.begin_transaction():
         context.run_migrations()

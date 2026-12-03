@@ -136,3 +136,9 @@ celerybeat.pid
 
 # Alembic 本地配置（如有）
 alembic.ini.local
+
+# 部署打包产物
+deploy/*.tar.gz
+
+# 生产 .env 模板：只含占位符，允许提交
+!deploy/.env.production.example

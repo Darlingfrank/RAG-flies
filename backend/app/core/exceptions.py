@@ -32,6 +32,12 @@ class AppException(Exception):
         super().__init__(self.message)
 
 
+class ValidationError(AppException):
+    code = "validation_error"
+    message = "参数校验失败"
+    status_code = HTTPStatus.BAD_REQUEST
+
+
 class NotFoundError(AppException):
     code = "not_found"
     message = "资源不存在"
@@ -42,6 +48,28 @@ class PermissionDeniedError(AppException):
     code = "permission_denied"
     message = "无权访问该资源"
     status_code = HTTPStatus.FORBIDDEN
+
+
+class UnauthorizedError(AppException):
+    """未认证 / 凭证无效；前端拦截器看到 401 会清登录态并跳转 /login。"""
+
+    code = "unauthorized"
+    message = "请先登录"
+    status_code = HTTPStatus.UNAUTHORIZED
+
+
+class ConflictError(AppException):
+    code = "conflict"
+    message = "资源冲突"
+    status_code = HTTPStatus.CONFLICT
+
+
+class RateLimitedError(AppException):
+    """滑动窗口限流命中。"""
+
+    code = "rate_limited"
+    message = "请求过于频繁，请稍后再试"
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
 
 
 class ConfigurationError(AppException):

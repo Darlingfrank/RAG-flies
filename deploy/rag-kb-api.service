@@ -1,0 +1,45 @@
+[Unit]
+Description=RAG Knowledge Base API (uvicorn)
+Documentation=https://github.com/your/rag-knowledge-base
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=www
+Group=www
+
+WorkingDirectory=/www/wwwroot/rag-kb/backend
+
+# ⚠️ HF_ENDPOINT 必须在启动前注入：
+#    docling 首次解析文档时会从 HuggingFace 下载模型，
+#    不设镜像在国内会卡住几十分钟。
+Environment="HF_ENDPOINT=https://hf-mirror.com"
+Environment="PATH=/www/wwwroot/rag-kb/backend/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+
+# 只监听回环地址：外部流量一律经 Nginx 反代，后端不直接对外
+ExecStart=/www/wwwroot/rag-kb/backend/.venv/bin/python -m uvicorn \
+    app.main:app \
+    --host 127.0.0.1 \
+    --port 8100 \
+    --workers 2 \
+    --proxy-headers \
+    --forwarded-allow-ips='127.0.0.1'
+
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+
+StandardOutput=append:/www/wwwlogs/rag-kb-api.log
+StandardError=append:/www/wwwlogs/rag-kb-api.error.log
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
